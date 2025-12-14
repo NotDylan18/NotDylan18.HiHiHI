@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Left-Running Runner Game</title>
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      background: black;
+    }
+
+    #startScreen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.85);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    #startScreen h1 {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+
+    #startScreen p {
+      font-size: 20px;
+      max-width: 600px;
+    }
+
+    .blink {
+      margin-top: 30px;
+      animation: blink 1.5s infinite;
+    }
+
+    @keyframes blink {
+      0%, 50%, 100% { opacity: 1; }
+      25%, 75% { opacity: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="game" width="800" height="400"></canvas>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+  <h1>THE RUN</h1>
+  <p>
+    Run left. Jump over obstacles. Survive as long as you can.
+  </p>
+  <div class="blink">Press SPACE to Start</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const startScreen = document.getElementById("startScreen");
+
+// GAME IMAGES (replace paths with your GIFs)
+const runnerImg = new Image();
+runnerImg.src = "images/kiKo76qqT.gif";
+
+const obstacleImg = new Image();
+obstacleImg.src = "images/obstacle.gif";
+
+const bgImg = new Image();
+bgImg.src = "images/oxxv9pppunn6l0owh6cmulx51d7m.png";
+
+// GAME STATE
+let gameStarted = false;
+let gameOver = false;
+let score = 0;
+let gameSpeed = 6;
+let gravity = 0.6;
+let jumpPower = -12;
+let bgX = 0;
+
+// PLAYER (right side, running left)
+const player = {
+  x: 600,
+  y: 260,
+  width: 60,
+  height: 80,
+  velocityY: 0,
+  grounded: true
+};
+
+// OBSTACLES
+let obstacles = [];
+let obstacleTimer;
+
+// IMAGE LOADING
+let imagesLoaded = 0;
+runnerImg.onload = obstacleImg.onload = bgImg.onload = () => {
+  imagesLoaded++;
+  if (imagesLoaded === 3) {
+    // All images loaded, show start screen
+    startScreen.style.display = "flex";
+  }
+};
+
+// INPUT
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") {
+    if (!gameStarted) {
+      startGame();
+    } else if (player.grounded && !gameOver) {
+      player.velocityY = jumpPower;
+      player.grounded = false;
+    }
+  }
+
+  if (e.code === "KeyR" && gameOver) {
+    location.reload();
+  }
+});
+
+// START GAME FUNCTION
+function startGame() {
+  gameStarted = true;
+  startScreen.style.display = "none";
+
+  // Spawn obstacles every 1.8 seconds
+  obstacleTimer = setInterval(spawnObstacle, 1800);
+
+  // Auto redirect after 30 seconds (change time or URL as needed)
+  setTimeout(() => {
+    window.location.href = "nextpage.html"; // Replace with your page
+  }, 30000);
+
+  update();
+}
+
+// SPAWN OBSTACLE FROM LEFT
+function spawnObstacle() {
+  obstacles.push({
+    x: -60,
+    y: 300,
+    width: 50,
+    height: 60
+  });
+}
+
+// GAME LOOP
+function update() {
+  if (!gameStarted || gameOver) return;
+
+  // BACKGROUND SCROLL RIGHT
+  bgX += gameSpeed / 2;
+  if (bgX >= canvas.width) bgX = 0;
+
+  // PLAYER PHYSICS
+  player.velocityY += gravity;
+  player.y += player.velocityY;
+
+  if (player.y >= 260) {
+    player.y = 260;
+    player.velocityY = 0;
+    player.grounded = true;
+  }
+
+  // MOVE OBSTACLES
+  for (let i = obstacles.length - 1; i >= 0; i--) {
+    obstacles[i].x += gameSpeed;
+
+    // COLLISION
+    if (
+      player.x < obstacles[i].x + obstacles[i].width &&
+      player.x + player.width > obstacles[i].x &&
+      player.y < obstacles[i].y + obstacles[i].height &&
+      player.y + player.height > obstacles[i].y
+    ) {
+      gameOver = true;
+      clearInterval(obstacleTimer);
+    }
+
+    // REMOVE OFFSCREEN
+    if (obstacles[i].x > canvas.width) {
+      obstacles.splice(i, 1);
+      score++;
+    }
+  }
+
+  draw();
+  requestAnimationFrame(update);
+}
+
+// DRAW FUNCTION
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // BACKGROUND LOOP
+  ctx.drawImage(bgImg, bgX, 0, canvas.width, canvas.height);
+  ctx.drawImage(bgImg, bgX - canvas.width, 0, canvas.width, canvas.height);
+
+  // GROUND
+  ctx.fillStyle = "rgba(0,0,0,0.3)";
+  ctx.fillRect(0, 340, canvas.width, 60);
+
+  // PLAYER
+  ctx.drawImage(runnerImg, player.x, player.y, player.width, player.height);
+
+  // OBSTACLES
+  obstacles.forEach(ob => {
+    ctx.drawImage(obstacleImg, ob.x, ob.y, ob.width, ob.height);
+  });
+
+  // SCORE
+  ctx.fillStyle = "white";
+  ctx.font = "20px Arial";
+  ctx.fillText("Score: " + score, 20, 30);
+
+  // GAME OVER
+  if (gameOver) {
+    ctx.font = "40px Arial";
+    ctx.fillText("GAME OVER", 300, 200);
+    ctx.font = "20px Arial";
+    ctx.fillText("Press R to Restart", 320, 240);
+  }
+}
+</script>
+
+</body>
+</html>

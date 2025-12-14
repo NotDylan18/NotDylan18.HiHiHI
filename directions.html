@@ -1,0 +1,72 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Animated Page</title>
+
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background-image: url("https://static.vecteezy.com/system/resources/previews/050/044/176/non_2x/modern-elevator-button-panel-showing-up-and-down-direction-with-green-light-vector.jpg");
+      background-size: cover;
+      background-position: center;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: Arial, sans-serif;
+      color: white;
+    }
+
+    #text {
+      font-size: 2.5rem;
+      background: rgba(0, 0, 0, 0.5);
+      padding: 20px 40px;
+      border-radius: 10px;
+      opacity: 0;
+      transition: opacity 1s ease;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="text"></div>
+
+  <script>
+    const messages = [
+      "Goal: get to floor 50",
+      "play puzzles and games to continue",
+      "fight entitys",
+      "Goodluck"
+    ];
+
+    let index = 0;
+    const textElement = document.getElementById("text");
+
+    function showText() {
+      textElement.style.opacity = 0;
+
+      setTimeout(() => {
+        textElement.textContent = messages[index];
+        textElement.style.opacity = 1;
+        index++;
+      }, 1000);
+
+      if (index === messages.length) {
+        clearInterval(textInterval);
+      }
+    }
+
+    // Show text every 3 seconds
+    const textInterval = setInterval(showText, 3000);
+    showText();
+
+    // Redirect after 15 seconds
+    setTimeout(() => {
+      window.location.href = "cave1.html";
+    }, 15000);
+  </script>
+
+</body>
+</html>
